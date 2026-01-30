@@ -1,0 +1,18 @@
+# Moltbot data and config directories
+moltbot-data/
+moltbot-config/
+
+# Environment files with potential secrets
+.env.local
+*.env.local
+
+# Docker volumes and temp files
+*.log
+*.pcap
+
+# macOS
+.DS_Store
+
+# Backup files
+*.bak
+*~

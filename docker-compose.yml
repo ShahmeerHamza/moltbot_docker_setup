@@ -1,0 +1,79 @@
+version: '3.8'
+
+services:
+  moltbot:
+    # Using specific version tag (not 'latest') - allows you to verify what you're running
+    image: ghcr.io/moltbot/clawdbot:${MOLTBOT_VERSION:-2026.1.24-1}
+    container_name: moltbot-test
+
+    # Security: Run as non-root user (UID 1000)
+    # This prevents the container from having root privileges
+    user: "1000:1000"
+
+    # Security: Restrict capabilities
+    # Drops all Linux capabilities by default, only add what's needed
+    cap_drop:
+      - ALL
+
+    # Security: Read-only root filesystem
+    # Prevents modifications to the container filesystem
+    # Any writable directories are explicitly mounted as volumes
+    read_only: true
+
+    # Security: No privileged mode
+    privileged: false
+
+    # Security options
+    security_opt:
+      - no-new-privileges:true  # Prevents privilege escalation
+      - seccomp:unconfined      # May need adjustment based on functionality
+
+    # Resource limits to prevent resource exhaustion attacks
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+    # Environment variables - configured via .env file
+    environment:
+      - MOLTBOT_LOG_LEVEL=${MOLTBOT_LOG_LEVEL:-info}
+      - MOLTBOT_DATA_DIR=/data
+      - MOLTBOT_CONFIG_DIR=/config
+
+    # Volume mounts - ISOLATED directories only
+    # These are restricted to a specific subdirectory, NOT your entire home
+    volumes:
+      # Data directory (read-write for persistent data)
+      - ./moltbot-data:/data
+
+      # Config directory (read-only recommended, read-write for initial setup)
+      - ./moltbot-config:/config
+
+      # Temp directory (writable, needed for read_only root filesystem)
+      - /tmp
+
+    # Network configuration
+    # Using default bridge network, can be restricted further if needed
+    networks:
+      - moltbot-net
+
+    # Restart policy - won't auto-restart to prevent runaway processes
+    restart: "no"
+
+    # Health check to monitor container status
+    healthcheck:
+      test: ["CMD", "pgrep", "-f", "moltbot"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+networks:
+  moltbot-net:
+    driver: bridge
+    # Network isolation - containers can only talk to each other
+    internal: false  # Set to 'true' to block internet access completely
